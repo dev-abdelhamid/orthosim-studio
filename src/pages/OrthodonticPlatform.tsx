@@ -1,7 +1,7 @@
-import React, { Suspense, useMemo, useCallback, useState } from 'react';
+import React, { Suspense, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Loader2, ZoomIn, ZoomOut, RotateCcw, Maximize } from 'lucide-react';
+import { Loader2, RotateCcw, Maximize } from 'lucide-react';
 
 import Header from '@/components/layout/Header';
 import ToolsSidebar from '@/components/layout/ToolsSidebar';
@@ -9,7 +9,7 @@ import DentalScene3D from '@/components/3d/DentalScene3D';
 import ToothInfoPanel from '@/components/info/ToothInfoPanel';
 import TreatmentStagesPanel from '@/components/treatment/TreatmentStagesPanel';
 import { useDentalModel } from '@/hooks/useDentalModel';
-import { MovementType, ToothNumber } from '@/types/dental';
+import { MovementType } from '@/types/dental';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +28,6 @@ const OrthodonticPlatform: React.FC = () => {
 
   const {
     teeth,
-    visibleTeeth,
     selectedTooth,
     selectedToothId,
     currentTool,
@@ -44,7 +43,6 @@ const OrthodonticPlatform: React.FC = () => {
     setVisibleArch,
     applyMovement,
     extractTooth,
-    restoreTooth,
     createTreatmentPlan,
     addTreatmentStage,
     goToStage,
@@ -53,10 +51,14 @@ const OrthodonticPlatform: React.FC = () => {
     saveToLocalStorage,
   } = useDentalModel();
 
-  // Handlers
   const handleApplyMovement = useCallback((type: MovementType, value: number) => {
     if (selectedToothId) {
-      applyMovement({ toothId: selectedToothId, type, value, unit: type === 'rotation' || type === 'tipping' || type === 'torque' ? 'degrees' : 'mm' });
+      applyMovement({ 
+        toothId: selectedToothId, 
+        type, 
+        value, 
+        unit: type === 'rotation' || type === 'tipping' || type === 'torque' ? 'degrees' : 'mm' 
+      });
     }
   }, [selectedToothId, applyMovement]);
 
@@ -65,12 +67,6 @@ const OrthodonticPlatform: React.FC = () => {
       extractTooth(selectedToothId);
     }
   }, [selectedToothId, extractTooth]);
-
-  const handleRestoreTooth = useCallback(() => {
-    if (selectedToothId) {
-      restoreTooth(selectedToothId);
-    }
-  }, [selectedToothId, restoreTooth]);
 
   const handleCreatePlan = useCallback(() => {
     createTreatmentPlan('خطة علاجية جديدة');
@@ -86,12 +82,9 @@ const OrthodonticPlatform: React.FC = () => {
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
-      {/* Header */}
       <Header />
 
-      {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Tools Sidebar - Right side for RTL */}
         <ToolsSidebar
           currentTool={currentTool}
           onToolChange={setCurrentTool}
@@ -102,14 +95,12 @@ const OrthodonticPlatform: React.FC = () => {
           selectedToothId={selectedToothId}
           onApplyMovement={handleApplyMovement}
           onExtractTooth={handleExtractTooth}
-          onRestoreTooth={handleRestoreTooth}
+          onRestoreTooth={() => {}}
           forceMultiplier={forceMultiplier}
           onForceChange={setForceMultiplier}
         />
 
-        {/* 3D Viewer Area */}
         <main className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
-          {/* 3D Viewer */}
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -119,7 +110,6 @@ const OrthodonticPlatform: React.FC = () => {
               isFullscreen && 'fixed inset-0 z-50 rounded-none'
             )}
           >
-            {/* View Controls Overlay */}
             <div className="absolute top-4 left-4 z-10 flex gap-2">
               <Button
                 variant="secondary"
@@ -139,7 +129,6 @@ const OrthodonticPlatform: React.FC = () => {
               </Button>
             </div>
 
-            {/* Current Tool Indicator */}
             <div className="absolute top-4 right-4 z-10">
               <div className="glass-medical px-3 py-1.5 rounded-full">
                 <span className="text-xs font-medium text-foreground">
@@ -148,7 +137,6 @@ const OrthodonticPlatform: React.FC = () => {
               </div>
             </div>
 
-            {/* Pending Indicator */}
             {isPending && (
               <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
                 <div className="glass-medical px-3 py-1.5 rounded-full flex items-center gap-2">
@@ -160,7 +148,6 @@ const OrthodonticPlatform: React.FC = () => {
               </div>
             )}
 
-            {/* 3D Scene */}
             <Suspense fallback={<LoadingFallback />}>
               <DentalScene3D
                 teeth={teeth}
@@ -172,7 +159,6 @@ const OrthodonticPlatform: React.FC = () => {
               />
             </Suspense>
 
-            {/* Instructions Tooltip */}
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
               <div className="glass-medical px-4 py-2 rounded-full">
                 <p className="text-xs text-muted-foreground">
@@ -182,24 +168,18 @@ const OrthodonticPlatform: React.FC = () => {
             </div>
           </motion.div>
 
-          {/* Bottom Panels */}
           {!isFullscreen && (
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <TreatmentStagesPanel
-                  treatmentPlan={treatmentPlan}
-                  currentStageIndex={currentStageIndex}
-                  onGoToStage={goToStage}
-                  onAddStage={handleAddStage}
-                  onCreatePlan={handleCreatePlan}
-                  onSaveStage={handleSaveStage}
-                />
-              </div>
-            </div>
+            <TreatmentStagesPanel
+              treatmentPlan={treatmentPlan}
+              currentStageIndex={currentStageIndex}
+              onGoToStage={goToStage}
+              onAddStage={handleAddStage}
+              onCreatePlan={handleCreatePlan}
+              onSaveStage={handleSaveStage}
+            />
           )}
         </main>
 
-        {/* Info Sidebar - Left side for RTL */}
         <aside className="w-72 p-4 space-y-4 overflow-y-auto scrollbar-medical">
           <ToothInfoPanel selectedTooth={selectedTooth} />
         </aside>
