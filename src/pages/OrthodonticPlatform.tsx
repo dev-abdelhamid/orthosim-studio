@@ -1,20 +1,23 @@
 import React, { Suspense, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Loader2, RotateCcw, Maximize } from 'lucide-react';
+import { Loader2, RotateCcw, Maximize, Minimize, Spline } from 'lucide-react';
 
 import Header from '@/components/layout/Header';
 import ToolsSidebar from '@/components/layout/ToolsSidebar';
 import DentalScene3D from '@/components/3d/DentalScene3D';
 import ToothInfoPanel from '@/components/info/ToothInfoPanel';
 import TreatmentStagesPanel from '@/components/treatment/TreatmentStagesPanel';
+import ArchwirePanel from '@/components/archwire/ArchwirePanel';
 import { useDentalModel } from '@/hooks/useDentalModel';
+import { useArchwire } from '@/hooks/useArchwire';
 import { MovementType } from '@/types/dental';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
 const LoadingFallback = () => (
-  <div className="w-full h-full flex items-center justify-center bg-viewer-background">
+  <div className="w-full h-full flex items-center justify-center bg-[hsl(var(--viewer-background))]">
     <div className="text-center">
       <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
       <p className="text-sm text-muted-foreground">جاري تحميل النموذج...</p>
@@ -25,6 +28,7 @@ const LoadingFallback = () => (
 const OrthodonticPlatform: React.FC = () => {
   const { t } = useTranslation();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activeTab, setActiveTab] = useState('info');
 
   const {
     teeth,
@@ -50,6 +54,17 @@ const OrthodonticPlatform: React.FC = () => {
     resetModel,
     saveToLocalStorage,
   } = useDentalModel();
+
+  const {
+    archwires,
+    selectedArchwireId,
+    setSelectedArchwireId,
+    createArchwire,
+    updateMaterial,
+    updateSize,
+    toggleVisibility,
+    removeArchwire,
+  } = useArchwire();
 
   const handleApplyMovement = useCallback((type: MovementType, value: number) => {
     if (selectedToothId) {
@@ -84,7 +99,8 @@ const OrthodonticPlatform: React.FC = () => {
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       <Header />
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        {/* Sidebar - Right side for RTL */}
         <ToolsSidebar
           currentTool={currentTool}
           onToolChange={setCurrentTool}
@@ -100,54 +116,60 @@ const OrthodonticPlatform: React.FC = () => {
           onForceChange={setForceMultiplier}
         />
 
-        <main className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
+        {/* Main Content */}
+        <main className="flex-1 flex flex-col p-2 sm:p-3 lg:p-4 gap-2 sm:gap-3 lg:gap-4 overflow-hidden min-w-0">
+          {/* 3D Viewer */}
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
             className={cn(
-              'viewer-3d flex-1 relative',
-              isFullscreen && 'fixed inset-0 z-50 rounded-none'
+              'viewer-3d flex-1 relative min-h-[300px] sm:min-h-[400px]',
+              isFullscreen && 'fixed inset-0 z-50 rounded-none min-h-screen'
             )}
           >
-            <div className="absolute top-4 left-4 z-10 flex gap-2">
+            {/* Top Controls */}
+            <div className="absolute top-2 sm:top-4 start-2 sm:start-4 z-10 flex gap-1 sm:gap-2">
               <Button
                 variant="secondary"
                 size="icon"
                 onClick={resetModel}
-                className="h-9 w-9 glass-medical"
+                className="h-8 w-8 sm:h-9 sm:w-9 glass-medical"
               >
-                <RotateCcw size={16} />
+                <RotateCcw size={14} className="sm:w-4 sm:h-4" />
               </Button>
               <Button
                 variant="secondary"
                 size="icon"
                 onClick={() => setIsFullscreen(!isFullscreen)}
-                className="h-9 w-9 glass-medical"
+                className="h-8 w-8 sm:h-9 sm:w-9 glass-medical"
               >
-                <Maximize size={16} />
+                {isFullscreen ? <Minimize size={14} className="sm:w-4 sm:h-4" /> : <Maximize size={14} className="sm:w-4 sm:h-4" />}
               </Button>
             </div>
 
-            <div className="absolute top-4 right-4 z-10">
-              <div className="glass-medical px-3 py-1.5 rounded-full">
+            {/* Tool Indicator */}
+            <div className="absolute top-2 sm:top-4 end-2 sm:end-4 z-10">
+              <div className="glass-medical px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
                 <span className="text-xs font-medium text-foreground">
                   {t(`tools.${currentTool}`)}
                 </span>
               </div>
             </div>
 
+            {/* Loading Indicator */}
             {isPending && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
-                <div className="glass-medical px-3 py-1.5 rounded-full flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                  <span className="text-xs font-medium text-foreground">
+              <div className="absolute top-2 sm:top-4 start-1/2 -translate-x-1/2 z-10">
+                <div className="glass-medical px-2 sm:px-3 py-1 sm:py-1.5 rounded-full flex items-center gap-2">
+                  <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 animate-spin text-primary" />
+                  <span className="text-xs font-medium text-foreground hidden sm:inline">
                     {t('status.loading')}
                   </span>
                 </div>
               </div>
             )}
 
+            {/* 3D Scene */}
             <Suspense fallback={<LoadingFallback />}>
               <DentalScene3D
                 teeth={teeth}
@@ -156,32 +178,84 @@ const OrthodonticPlatform: React.FC = () => {
                 currentTool={currentTool}
                 visibleArch={visibleArch}
                 currentView={currentView}
+                archwires={archwires}
               />
             </Suspense>
 
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
-              <div className="glass-medical px-4 py-2 rounded-full">
-                <p className="text-xs text-muted-foreground">
-                  {t('tooltips.selectTooth')} • {t('tooltips.scrollToZoom')} • {t('tooltips.dragToMove')}
+            {/* Bottom Instructions */}
+            <div className="absolute bottom-2 sm:bottom-4 start-1/2 -translate-x-1/2 z-10">
+              <div className="glass-medical px-3 sm:px-4 py-1.5 sm:py-2 rounded-full">
+                <p className="text-[10px] sm:text-xs text-muted-foreground whitespace-nowrap">
+                  <span className="hidden sm:inline">
+                    {t('tooltips.selectTooth')} • {t('tooltips.scrollToZoom')} • {t('tooltips.dragToMove')}
+                  </span>
+                  <span className="sm:hidden">
+                    {t('tooltips.selectTooth')}
+                  </span>
                 </p>
               </div>
             </div>
           </motion.div>
 
+          {/* Treatment Stages - Hidden on mobile when fullscreen */}
           {!isFullscreen && (
-            <TreatmentStagesPanel
-              treatmentPlan={treatmentPlan}
-              currentStageIndex={currentStageIndex}
-              onGoToStage={goToStage}
-              onAddStage={handleAddStage}
-              onCreatePlan={handleCreatePlan}
-              onSaveStage={handleSaveStage}
-            />
+            <div className="hidden sm:block">
+              <TreatmentStagesPanel
+                treatmentPlan={treatmentPlan}
+                currentStageIndex={currentStageIndex}
+                onGoToStage={goToStage}
+                onAddStage={handleAddStage}
+                onCreatePlan={handleCreatePlan}
+                onSaveStage={handleSaveStage}
+              />
+            </div>
           )}
         </main>
 
-        <aside className="w-72 p-4 space-y-4 overflow-y-auto scrollbar-medical">
-          <ToothInfoPanel selectedTooth={selectedTooth} />
+        {/* Right Panel - Info & Archwire */}
+        <aside className="w-full lg:w-72 xl:w-80 p-2 sm:p-3 lg:p-4 space-y-3 lg:space-y-4 overflow-y-auto scrollbar-medical order-first lg:order-last border-b lg:border-b-0 lg:border-s border-border bg-background/50 lg:bg-transparent">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir="rtl">
+            <TabsList className="w-full grid grid-cols-2 h-9">
+              <TabsTrigger value="info" className="text-xs sm:text-sm">
+                {t('info.selectedTooth')}
+              </TabsTrigger>
+              <TabsTrigger value="archwire" className="text-xs sm:text-sm flex items-center gap-1">
+                <Spline size={14} />
+                <span className="hidden sm:inline">{t('orthodontics.archwire')}</span>
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="info" className="mt-3">
+              <ToothInfoPanel selectedTooth={selectedTooth} />
+            </TabsContent>
+            
+            <TabsContent value="archwire" className="mt-3">
+              <ArchwirePanel
+                archwires={archwires}
+                selectedArchwireId={selectedArchwireId}
+                onSelectArchwire={setSelectedArchwireId}
+                onCreateArchwire={createArchwire}
+                onUpdateMaterial={updateMaterial}
+                onUpdateSize={updateSize}
+                onToggleVisibility={toggleVisibility}
+                onRemoveArchwire={removeArchwire}
+              />
+            </TabsContent>
+          </Tabs>
+
+          {/* Mobile Treatment Stages */}
+          {!isFullscreen && (
+            <div className="block sm:hidden">
+              <TreatmentStagesPanel
+                treatmentPlan={treatmentPlan}
+                currentStageIndex={currentStageIndex}
+                onGoToStage={goToStage}
+                onAddStage={handleAddStage}
+                onCreatePlan={handleCreatePlan}
+                onSaveStage={handleSaveStage}
+              />
+            </div>
+          )}
         </aside>
       </div>
     </div>

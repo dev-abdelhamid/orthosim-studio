@@ -247,6 +247,16 @@
     transform: scaleX(-1);
   }
 
+  /* RTL-aware spacing utilities */
+  .ms-auto { margin-inline-start: auto; }
+  .me-auto { margin-inline-end: auto; }
+  .ps-4 { padding-inline-start: 1rem; }
+  .pe-4 { padding-inline-end: 1rem; }
+  .start-0 { inset-inline-start: 0; }
+  .end-0 { inset-inline-end: 0; }
+  .border-s { border-inline-start-width: 1px; }
+  .border-e { border-inline-end-width: 1px; }
+
   /* Scrollbar Styling */
   .scrollbar-medical {
     scrollbar-width: thin;
