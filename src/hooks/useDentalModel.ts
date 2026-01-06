@@ -12,58 +12,85 @@ import {
   ToothType
 } from '@/types/dental';
 
-// Initial tooth data for a generic model
+// Tooth type mapping for Universal Numbering System
+const getToothType = (num: ToothNumber): ToothType => {
+  const types: Record<number, ToothType> = {
+    1: 'thirdMolar', 2: 'secondMolar', 3: 'firstMolar', 4: 'secondPremolar',
+    5: 'firstPremolar', 6: 'canine', 7: 'lateralIncisor', 8: 'centralIncisor',
+    9: 'centralIncisor', 10: 'lateralIncisor', 11: 'canine', 12: 'firstPremolar',
+    13: 'secondPremolar', 14: 'firstMolar', 15: 'secondMolar', 16: 'thirdMolar',
+    17: 'thirdMolar', 18: 'secondMolar', 19: 'firstMolar', 20: 'secondPremolar',
+    21: 'firstPremolar', 22: 'canine', 23: 'lateralIncisor', 24: 'centralIncisor',
+    25: 'centralIncisor', 26: 'lateralIncisor', 27: 'canine', 28: 'firstPremolar',
+    29: 'secondPremolar', 30: 'firstMolar', 31: 'secondMolar', 32: 'thirdMolar',
+  };
+  return types[num];
+};
+
+// Calculate realistic arch positions
+const calculateToothPosition = (num: number, arch: ArchType, type: ToothType) => {
+  const archWidth = arch === 'maxillary' ? 19 : 18;
+  const archDepth = arch === 'maxillary' ? 13 : 12;
+  
+  let index: number;
+  let isRight: boolean;
+  
+  if (arch === 'maxillary') {
+    index = num <= 8 ? 8 - num : num - 9;
+    isRight = num <= 8;
+  } else {
+    index = num <= 24 ? 24 - num : num - 25;
+    isRight = num >= 25;
+  }
+  
+  const t = index / 7;
+  const x = (isRight ? 1 : -1) * Math.pow(t, 0.75) * archWidth;
+  const z = -Math.pow(t, 1.3) * archDepth + archDepth * 0.4;
+  const y = arch === 'maxillary' ? 3 : -3;
+  
+  // Tooth angulation
+  const yRot = (isRight ? 1 : -1) * t * 0.45;
+  const xTip = arch === 'mandibular' ? t * 0.05 : -t * 0.05;
+  
+  return {
+    position: { x, y, z },
+    rotation: { x: xTip, y: yRot, z: 0 }
+  };
+};
+
+// Create initial teeth with realistic positions
 const createInitialTeeth = (): Tooth[] => {
   const teeth: Tooth[] = [];
   
-  // Tooth type mapping for Universal Numbering System
-  const getToothType = (num: ToothNumber): ToothType => {
-    const types: Record<number, ToothType> = {
-      1: 'thirdMolar', 2: 'secondMolar', 3: 'firstMolar', 4: 'secondPremolar',
-      5: 'firstPremolar', 6: 'canine', 7: 'lateralIncisor', 8: 'centralIncisor',
-      9: 'centralIncisor', 10: 'lateralIncisor', 11: 'canine', 12: 'firstPremolar',
-      13: 'secondPremolar', 14: 'firstMolar', 15: 'secondMolar', 16: 'thirdMolar',
-      17: 'thirdMolar', 18: 'secondMolar', 19: 'firstMolar', 20: 'secondPremolar',
-      21: 'firstPremolar', 22: 'canine', 23: 'lateralIncisor', 24: 'centralIncisor',
-      25: 'centralIncisor', 26: 'lateralIncisor', 27: 'canine', 28: 'firstPremolar',
-      29: 'secondPremolar', 30: 'firstMolar', 31: 'secondMolar', 32: 'thirdMolar',
-    };
-    return types[num];
-  };
-
-  // Create maxillary teeth (1-16)
+  // Maxillary teeth (1-16)
   for (let i = 1; i <= 16; i++) {
-    const angle = ((i - 8.5) / 8) * Math.PI * 0.75;
-    const radius = 25;
+    const num = i as ToothNumber;
+    const type = getToothType(num);
+    const { position, rotation } = calculateToothPosition(num, 'maxillary', type);
+    
     teeth.push({
-      id: i as ToothNumber,
-      type: getToothType(i as ToothNumber),
+      id: num,
+      type,
       arch: 'maxillary',
-      position: {
-        x: Math.sin(angle) * radius,
-        y: 5,
-        z: -Math.cos(angle) * radius + 15,
-      },
-      rotation: { x: 0, y: -angle, z: 0 },
+      position,
+      rotation,
       isExtracted: false,
       attachments: [],
     });
   }
 
-  // Create mandibular teeth (17-32)
+  // Mandibular teeth (17-32)
   for (let i = 17; i <= 32; i++) {
-    const angle = ((i - 24.5) / 8) * Math.PI * 0.75;
-    const radius = 24;
+    const num = i as ToothNumber;
+    const type = getToothType(num);
+    const { position, rotation } = calculateToothPosition(num, 'mandibular', type);
+    
     teeth.push({
-      id: i as ToothNumber,
-      type: getToothType(i as ToothNumber),
+      id: num,
+      type,
       arch: 'mandibular',
-      position: {
-        x: Math.sin(angle) * radius,
-        y: -5,
-        z: -Math.cos(angle) * radius + 15,
-      },
-      rotation: { x: 0, y: -angle, z: 0 },
+      position,
+      rotation,
       isExtracted: false,
       attachments: [],
     });

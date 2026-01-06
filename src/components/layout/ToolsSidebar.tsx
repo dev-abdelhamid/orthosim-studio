@@ -20,7 +20,8 @@ import {
   FileInput,
   FileOutput,
   Eye,
-  ChevronDown,
+  Menu,
+  X,
 } from 'lucide-react';
 import { ToolType, ViewAngle, ArchType, MovementType, ToothNumber } from '@/types/dental';
 import { cn } from '@/lib/utils';
@@ -32,6 +33,7 @@ import {
 } from '@/components/ui/accordion';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 interface ToolsSidebarProps {
   currentTool: ToolType;
@@ -48,7 +50,7 @@ interface ToolsSidebarProps {
   onForceChange: (value: number) => void;
 }
 
-const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
+const SidebarContent: React.FC<ToolsSidebarProps> = ({
   currentTool,
   onToolChange,
   currentView,
@@ -58,7 +60,6 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   selectedToothId,
   onApplyMovement,
   onExtractTooth,
-  onRestoreTooth,
   forceMultiplier,
   onForceChange,
 }) => {
@@ -91,24 +92,24 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
     { type: 'rotation', icon: <RotateCcw size={16} />, label: t('tooth.rotation') },
     { type: 'intrusion', icon: <ArrowDown size={16} />, label: t('tooth.intrusion') },
     { type: 'extrusion', icon: <ArrowUp size={16} />, label: t('tooth.extrusion') },
-    { type: 'mesialDistal', icon: <ArrowLeft size={16} />, label: t('tooth.retraction') },
-    { type: 'buccoLingual', icon: <ArrowRight size={16} />, label: t('tooth.protraction') },
+    { type: 'mesialDistal', icon: <ArrowLeft size={16} className="flip-rtl" />, label: t('tooth.retraction') },
+    { type: 'buccoLingual', icon: <ArrowRight size={16} className="flip-rtl" />, label: t('tooth.protraction') },
     { type: 'tipping', icon: <FlipHorizontal size={16} />, label: t('tooth.tipping') },
     { type: 'torque', icon: <RotateCw size={16} />, label: t('tooth.torque') },
   ];
 
   return (
-    <aside className="w-72 h-full sidebar-medical flex flex-col overflow-hidden">
+    <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="p-4 border-b border-sidebar-border">
-        <h2 className="text-lg font-bold text-sidebar-foreground flex items-center gap-2">
-          <Settings2 className="w-5 h-5 text-sidebar-primary" />
+      <div className="p-3 sm:p-4 border-b border-sidebar-border">
+        <h2 className="text-base sm:text-lg font-bold text-sidebar-foreground flex items-center gap-2">
+          <Settings2 className="w-4 h-4 sm:w-5 sm:h-5 text-sidebar-primary" />
           {t('tools.title')}
         </h2>
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto scrollbar-medical p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto scrollbar-medical p-3 sm:p-4 space-y-3 sm:space-y-4">
         <Accordion type="multiple" defaultValue={['tools', 'view', 'movements']} className="space-y-2">
           {/* Tools Section */}
           <AccordionItem value="tools" className="border-none">
@@ -119,7 +120,7 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               </span>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="grid grid-cols-2 gap-2 pt-2">
+              <div className="grid grid-cols-2 sm:grid-cols-2 gap-2 pt-2">
                 {tools.map((tool) => (
                   <motion.button
                     key={tool.id}
@@ -127,12 +128,12 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                     whileTap={{ scale: 0.98 }}
                     onClick={() => onToolChange(tool.id)}
                     className={cn(
-                      'tool-btn justify-center flex-col py-3',
+                      'tool-btn justify-center flex-col py-2.5 sm:py-3',
                       currentTool === tool.id && 'active'
                     )}
                   >
                     {tool.icon}
-                    <span className="text-xs mt-1">{tool.label}</span>
+                    <span className="text-[10px] sm:text-xs mt-1">{tool.label}</span>
                   </motion.button>
                 ))}
               </div>
@@ -156,7 +157,7 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                       key={view.id}
                       onClick={() => onViewChange(view.id)}
                       className={cn(
-                        'px-2 py-1.5 text-xs rounded-md transition-all',
+                        'px-2 py-1.5 text-[10px] sm:text-xs rounded-md transition-all',
                         currentView === view.id
                           ? 'bg-sidebar-primary text-sidebar-primary-foreground'
                           : 'text-sidebar-foreground/70 hover:bg-sidebar-accent'
@@ -167,17 +168,17 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                   ))}
                 </div>
 
-                {/* Arch Selection */}
+                {/* Arch Selection - Toggle Group Style */}
                 <div className="flex gap-1 p-1 bg-sidebar-accent rounded-lg">
                   {arches.map((arch) => (
                     <button
                       key={arch.id}
                       onClick={() => onArchChange(arch.id)}
                       className={cn(
-                        'flex-1 px-2 py-1.5 text-xs rounded-md transition-all',
+                        'flex-1 px-2 py-1.5 text-[10px] sm:text-xs rounded-md transition-all font-medium',
                         visibleArch === arch.id
                           ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                          : 'text-sidebar-foreground/70 hover:bg-sidebar-accent'
+                          : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
                       )}
                     >
                       {arch.label}
@@ -215,23 +216,21 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                           className="tool-btn justify-start py-2"
                         >
                           {movement.icon}
-                          <span className="text-xs">{movement.label}</span>
+                          <span className="text-[10px] sm:text-xs">{movement.label}</span>
                         </motion.button>
                       ))}
                     </div>
 
-                    {/* Extract/Restore */}
-                    <div className="flex gap-2">
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={onExtractTooth}
-                        className="flex-1 text-xs"
-                      >
-                        <Minus size={14} className="ml-1" />
-                        {t('tooth.extraction')}
-                      </Button>
-                    </div>
+                    {/* Extract */}
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={onExtractTooth}
+                      className="w-full text-xs"
+                    >
+                      <Minus size={14} className="me-1.5" />
+                      {t('tooth.extraction')}
+                    </Button>
                   </>
                 ) : (
                   <p className="text-xs text-sidebar-foreground/50 text-center py-4">
@@ -263,6 +262,7 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                     max={2.0}
                     step={0.1}
                     className="w-full"
+                    dir="ltr"
                   />
                 </div>
                 <Button
@@ -291,7 +291,7 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                   size="sm"
                   className="w-full justify-start border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
                 >
-                  <FileInput size={14} className="ml-2" />
+                  <FileInput size={14} className="me-2" />
                   {t('files.importSTL')}
                 </Button>
                 <Button
@@ -299,7 +299,7 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                   size="sm"
                   className="w-full justify-start border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
                 >
-                  <FileOutput size={14} className="ml-2" />
+                  <FileOutput size={14} className="me-2" />
                   {t('files.exportSTL')}
                 </Button>
               </div>
@@ -307,7 +307,41 @@ const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
           </AccordionItem>
         </Accordion>
       </div>
-    </aside>
+    </div>
+  );
+};
+
+const ToolsSidebar: React.FC<ToolsSidebarProps> = (props) => {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  return (
+    <>
+      {/* Mobile Menu Button */}
+      <div className="lg:hidden fixed bottom-4 end-4 z-40">
+        <Sheet open={isOpen} onOpenChange={setIsOpen}>
+          <SheetTrigger asChild>
+            <Button
+              size="icon"
+              className="h-12 w-12 rounded-full shadow-lg btn-medical"
+            >
+              {isOpen ? <X size={24} /> : <Menu size={24} />}
+            </Button>
+          </SheetTrigger>
+          <SheetContent 
+            side="right" 
+            className="w-72 p-0 sidebar-medical border-s-sidebar-border"
+          >
+            <SidebarContent {...props} />
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 xl:w-72 h-full sidebar-medical flex-col overflow-hidden border-e border-sidebar-border">
+        <SidebarContent {...props} />
+      </aside>
+    </>
   );
 };
 
