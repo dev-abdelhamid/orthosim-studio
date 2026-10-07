@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
-import { Canvas, ThreeEvent } from '@react-three/fiber';
+import { Canvas, ThreeEvent, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, Lightformer } from '@react-three/drei';
 import { Tooth, ToothNumber, ToolType, ViewAngle, ArchType } from '@/types/dental';
 import { ArchwireConfig, ARCHWIRE_SIZES } from '@/types/archwire';
@@ -89,18 +89,25 @@ interface DentalScene3DProps {
   currentView: ViewAngle;
   archwires?: ArchwireConfig[];
 }
+function DentalCamera({ view }: { view: ViewAngle }) {
+  const { size } = useThree();
+  // Fit the full arch to the smaller viewport dimension, including tall screens.
+  const distance = Math.max(145, 42 / (Math.tan(19 * Math.PI / 180) * size.width / size.height));
+  const positions: Record<ViewAngle, [number, number, number]> = {
+    front: [0, distance * .1, distance], back: [0, distance * .1, -distance],
+    left: [-distance, distance * .1, 0], right: [distance, distance * .1, 0],
+    top: [0, distance, 1], bottom: [0, -distance, 1],
+  };
+  return <PerspectiveCamera makeDefault position={positions[view]} fov={38} near={.1} far={1500} />;
+}
 const DentalScene3D: React.FC<DentalScene3DProps> = ({ teeth, selectedToothId, onSelectTooth,
   visibleArch, currentView, archwires = [] }) => {
   const palette = usePalette();
-  const positions: Record<ViewAngle, [number, number, number]> = {
-    front: [0, 15, 145], back: [0, 15, -145], left: [-145, 15, 0], right: [145, 15, 0],
-    top: [0, 155, 1], bottom: [0, -155, 1],
-  };
   return <Canvas className="w-full h-full" shadows dpr={[1, 1.5]}
     onPointerMissed={() => onSelectTooth(null)} gl={{ antialias: true, preserveDrawingBuffer: true }}>
     <color attach="background" args={[palette.background]} />
-    <PerspectiveCamera makeDefault position={positions[currentView]} fov={38} near={.1} far={600} />
-    <OrbitControls key={currentView} enablePan enableZoom enableRotate minDistance={55} maxDistance={260}
+    <DentalCamera view={currentView} />
+    <OrbitControls key={currentView} enablePan enableZoom enableRotate minDistance={55} maxDistance={900}
       target={[0, 0, 0]} dampingFactor={.08} enableDamping />
     <ambientLight intensity={.45} />
     <directionalLight position={[35, 55, 70]} intensity={2.1} castShadow
