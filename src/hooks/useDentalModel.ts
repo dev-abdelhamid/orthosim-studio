@@ -1,3 +1,4 @@
+import { toothPlacement } from '@/lib/dentalAnatomy';
 import { useState, useCallback, useMemo, useTransition } from 'react';
 import { 
   Tooth, 
@@ -27,37 +28,6 @@ const getToothType = (num: ToothNumber): ToothType => {
   return types[num];
 };
 
-// Calculate realistic arch positions
-const calculateToothPosition = (num: number, arch: ArchType, type: ToothType) => {
-  const archWidth = arch === 'maxillary' ? 19 : 18;
-  const archDepth = arch === 'maxillary' ? 13 : 12;
-  
-  let index: number;
-  let isRight: boolean;
-  
-  if (arch === 'maxillary') {
-    index = num <= 8 ? 8 - num : num - 9;
-    isRight = num <= 8;
-  } else {
-    index = num <= 24 ? 24 - num : num - 25;
-    isRight = num >= 25;
-  }
-  
-  const t = index / 7;
-  const x = (isRight ? 1 : -1) * Math.pow(t, 0.75) * archWidth;
-  const z = -Math.pow(t, 1.3) * archDepth + archDepth * 0.4;
-  const y = arch === 'maxillary' ? 3 : -3;
-  
-  // Tooth angulation
-  const yRot = (isRight ? 1 : -1) * t * 0.45;
-  const xTip = arch === 'mandibular' ? t * 0.05 : -t * 0.05;
-  
-  return {
-    position: { x, y, z },
-    rotation: { x: xTip, y: yRot, z: 0 }
-  };
-};
-
 // Create initial teeth with realistic positions
 const createInitialTeeth = (): Tooth[] => {
   const teeth: Tooth[] = [];
@@ -66,7 +36,7 @@ const createInitialTeeth = (): Tooth[] => {
   for (let i = 1; i <= 16; i++) {
     const num = i as ToothNumber;
     const type = getToothType(num);
-    const { position, rotation } = calculateToothPosition(num, 'maxillary', type);
+    const { position, rotation } = toothPlacement(num, 'maxillary');
     
     teeth.push({
       id: num,
@@ -83,7 +53,7 @@ const createInitialTeeth = (): Tooth[] => {
   for (let i = 17; i <= 32; i++) {
     const num = i as ToothNumber;
     const type = getToothType(num);
-    const { position, rotation } = calculateToothPosition(num, 'mandibular', type);
+    const { position, rotation } = toothPlacement(num, 'mandibular');
     
     teeth.push({
       id: num,
