@@ -1,3 +1,4 @@
+import { archPoint } from '@/lib/dentalAnatomy';
 import { Vector3 } from 'three';
 
 export type ArchwireMaterial = 'niti' | 'ss' | 'tma' | 'esthetic';
@@ -74,16 +75,16 @@ export const ARCHWIRE_SIZES: Record<ArchwireSize, {
 // Generate default arch control points
 export function generateArchControlPoints(arch: 'maxillary' | 'mandibular'): ArchwireControlPoint[] {
   const points: ArchwireControlPoint[] = [];
-  const archWidth = arch === 'maxillary' ? 18 : 17;
-  const archDepth = arch === 'maxillary' ? 12 : 11;
-  const y = arch === 'maxillary' ? 2 : -2;
-  
-  // Generate points along the arch curve
+  const y = arch === 'maxillary' ? 7 : -7;
   for (let i = 0; i <= 16; i++) {
-    const t = (i - 8) / 8; // -1 to 1
-    const x = t * archWidth;
-    const z = -Math.pow(Math.abs(t), 1.8) * archDepth + archDepth * 0.3;
-    
+    const angle = (i - 8) / 8 * 1.65;
+    const p = archPoint(angle, arch);
+    const a = arch === 'maxillary' ? 28 : 26;
+    const b = arch === 'maxillary' ? 46 : 44;
+    const normal = new Vector3(b * Math.sin(angle), 0, a * Math.cos(angle)).normalize();
+    const x = p.x + normal.x * 5.2;
+    const z = p.z + normal.z * 5.2;
+
     points.push({
       id: `point-${arch}-${i}`,
       position: new Vector3(x, y, z),
