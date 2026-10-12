@@ -1,4 +1,5 @@
 # Dental model correction
 - [x] Replace the flat, rotated crown generators with differentiated anatomical surfaces.
 - [x] Use one coordinate convention and arch layout for teeth and gingiva.
-- [x] Verify frontal, occlusal and mobile rendering and tooth selection.
+- [x] Verify frontal, occlusal and mobile rendering and tooth selection.- [x] Roots with see-through gingiva, overbite/overjet and jaw opening hinge.
+- [x] Bond brackets/attachments per tooth from the appliances tab; default wire passes through bracket slots.
