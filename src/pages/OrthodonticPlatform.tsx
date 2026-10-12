@@ -1,7 +1,11 @@
 import React, { Suspense, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Loader2, RotateCcw, Maximize, Minimize, Spline } from 'lucide-react';
+import { Loader2, RotateCcw, Maximize, Minimize, Spline, Wrench, Trash2 } from 'lucide-react';
+import BracketLibrary from '@/components/library/BracketLibrary';
+import AttachmentLibrary from '@/components/library/AttachmentLibrary';
+import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
 
 import Header from '@/components/layout/Header';
 import ToolsSidebar from '@/components/layout/ToolsSidebar';
@@ -29,6 +33,8 @@ const OrthodonticPlatform: React.FC = () => {
   const { t } = useTranslation();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activeTab, setActiveTab] = useState('info');
+  const [showRoots, setShowRoots] = useState(false);
+  const [jawOpening, setJawOpening] = useState(0);
 
   const {
     teeth,
@@ -46,6 +52,9 @@ const OrthodonticPlatform: React.FC = () => {
     setCurrentView,
     setVisibleArch,
     applyMovement,
+    addBracket,
+    addAttachment,
+    clearAppliances,
     extractTooth,
     createTreatmentPlan,
     addTreatmentStage,
@@ -179,8 +188,22 @@ const OrthodonticPlatform: React.FC = () => {
                 visibleArch={visibleArch}
                 currentView={currentView}
                 archwires={archwires}
+                showRoots={showRoots}
+                jawOpening={jawOpening}
               />
             </Suspense>
+
+            {/* Anatomy controls */}
+            <div className="absolute top-12 sm:top-16 start-2 sm:start-4 z-10 glass-medical rounded-xl p-2 sm:p-3 w-40 sm:w-48 space-y-2">
+              <label className="flex items-center justify-between gap-2 text-xs text-foreground">
+                <span>إظهار الجذور</span>
+                <Switch checked={showRoots} onCheckedChange={setShowRoots} aria-label="إظهار الجذور" />
+              </label>
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-foreground"><span>فتح الفك</span><span>{jawOpening}°</span></div>
+                <Slider value={[jawOpening]} min={0} max={25} step={1} onValueChange={([v]) => setJawOpening(v)} aria-label="فتح الفك" />
+              </div>
+            </div>
 
             {/* Bottom Instructions */}
             <div className="absolute bottom-2 sm:bottom-4 start-1/2 -translate-x-1/2 z-10">
@@ -215,7 +238,7 @@ const OrthodonticPlatform: React.FC = () => {
         {/* Right Panel - Info & Archwire */}
         <aside className="w-full lg:w-72 xl:w-80 p-2 sm:p-3 lg:p-4 space-y-3 lg:space-y-4 overflow-y-auto scrollbar-medical order-first lg:order-last border-b lg:border-b-0 lg:border-s border-border bg-background/50 lg:bg-transparent">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir="rtl">
-            <TabsList className="w-full grid grid-cols-2 h-9">
+            <TabsList className="w-full grid grid-cols-3 h-9">
               <TabsTrigger value="info" className="text-xs sm:text-sm">
                 {t('info.selectedTooth')}
               </TabsTrigger>
@@ -223,12 +246,35 @@ const OrthodonticPlatform: React.FC = () => {
                 <Spline size={14} />
                 <span className="hidden sm:inline">{t('orthodontics.archwire')}</span>
               </TabsTrigger>
+              <TabsTrigger value="appliances" className="text-xs sm:text-sm flex items-center gap-1">
+                <Wrench size={14} />
+                <span className="hidden sm:inline">الأجهزة</span>
+              </TabsTrigger>
             </TabsList>
             
             <TabsContent value="info" className="mt-3">
               <ToothInfoPanel selectedTooth={selectedTooth} />
             </TabsContent>
             
+            <TabsContent value="appliances" className="mt-3 space-y-3">
+              {selectedToothId ? (
+                <>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium">السن رقم {selectedToothId}</span>
+                    <Button variant="ghost" size="sm" onClick={() => clearAppliances(selectedToothId)}>
+                      <Trash2 size={14} className="me-1" />إزالة الكل
+                    </Button>
+                  </div>
+                  <BracketLibrary selectedType={selectedTooth?.bracket?.type ?? null}
+                    onSelectBracket={(type) => addBracket(selectedToothId, type)} />
+                  <AttachmentLibrary selectedType={selectedTooth?.attachments[selectedTooth.attachments.length - 1]?.type ?? null}
+                    onSelectAttachment={(type) => addAttachment(selectedToothId, type)} />
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-6">اختر سنًا في العارض لإضافة حاصرة أو ملحق</p>
+              )}
+            </TabsContent>
+
             <TabsContent value="archwire" className="mt-3">
               <ArchwirePanel
                 archwires={archwires}

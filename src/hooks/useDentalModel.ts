@@ -10,7 +10,9 @@ import {
   TreatmentPlan,
   ToothMovement,
   AppliedForce,
-  ToothType
+  ToothType,
+  BracketType,
+  AttachmentType
 } from '@/types/dental';
 
 // Tooth type mapping for Universal Numbering System
@@ -138,6 +140,30 @@ export const useDentalModel = () => {
         tooth.id === id ? { ...tooth, isExtracted: false } : tooth
       ));
     });
+  }, []);
+
+  // Bond a bracket at the labial anchor (replaces any existing bracket on that tooth)
+  const addBracket = useCallback((id: ToothNumber, type: BracketType) => {
+    setTeeth(prev => prev.map(tooth => tooth.id !== id ? tooth : { ...tooth, bracket: {
+      id: `bracket-${id}-${Date.now()}`, type, slot: 0.022,
+      prescription: { tip: 0, torque: 0, inOut: 0 },
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
+    } }));
+  }, []);
+
+  // Add an aligner attachment; successive attachments stack occlusally
+  const addAttachment = useCallback((id: ToothNumber, type: AttachmentType) => {
+    const size = type === 'horizontal' ? { width: 4, height: 2, depth: 1 }
+      : type === 'vertical' || type === 'rootControl' ? { width: 2, height: 4, depth: 1 }
+      : type === 'ellipsoid' ? { width: 3, height: 2.2, depth: 1 } : { width: 3, height: 2, depth: 1 };
+    setTeeth(prev => prev.map(tooth => tooth.id !== id || tooth.attachments.length >= 2 ? tooth : { ...tooth,
+      attachments: [...tooth.attachments, { id: `att-${id}-${Date.now()}`, type, size,
+        position: { x: 0, y: tooth.attachments.length * 2.6, z: 0 },
+        rotation: { x: 0, y: 0, z: type === 'rotationControl' ? 0.35 : 0 } }] }));
+  }, []);
+
+  const clearAppliances = useCallback((id: ToothNumber) => {
+    setTeeth(prev => prev.map(tooth => tooth.id === id ? { ...tooth, bracket: undefined, attachments: [] } : tooth));
   }, []);
 
   // Apply movement
@@ -292,6 +318,9 @@ export const useDentalModel = () => {
     extractTooth,
     restoreTooth,
     applyMovement,
+    addBracket,
+    addAttachment,
+    clearAppliances,
     createTreatmentPlan,
     addTreatmentStage,
     goToStage,

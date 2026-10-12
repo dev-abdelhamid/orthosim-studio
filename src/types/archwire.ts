@@ -1,4 +1,5 @@
-import { archPoint } from '@/lib/dentalAnatomy';
+import { labialAnchor, toothPlacement, BRACKET_SLOT_DEPTH } from '@/lib/dentalAnatomy';
+import type { ToothType } from '@/types/dental';
 import { Vector3 } from 'three';
 
 export type ArchwireMaterial = 'niti' | 'ss' | 'tma' | 'esthetic';
@@ -72,26 +73,20 @@ export const ARCHWIRE_SIZES: Record<ArchwireSize, {
   '0.019x0.025': { label: '0.019" x 0.025"', type: 'rectangular', diameter: 0, width: 0.019 * 25.4, height: 0.025 * 25.4 },
 };
 
-// Generate default arch control points
+// Default passive wire runs through the bracket slots of teeth 2-15 / 18-31 (third molars excluded).
 export function generateArchControlPoints(arch: 'maxillary' | 'mandibular'): ArchwireControlPoint[] {
-  const points: ArchwireControlPoint[] = [];
-  const y = arch === 'maxillary' ? 7 : -7;
-  for (let i = 0; i <= 16; i++) {
-    const angle = (i - 8) / 8 * 1.65;
-    const p = archPoint(angle, arch);
-    const a = arch === 'maxillary' ? 28 : 26;
-    const b = arch === 'maxillary' ? 46 : 44;
-    const normal = new Vector3(b * Math.sin(angle), 0, a * Math.cos(angle)).normalize();
-    const x = p.x + normal.x * 5.2;
-    const z = p.z + normal.z * 5.2;
-
-    points.push({
+  const order: ToothType[] = ['secondMolar', 'firstMolar', 'secondPremolar', 'firstPremolar', 'canine', 'lateralIncisor', 'centralIncisor'];
+  const nums = arch === 'maxillary' ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] : [31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18];
+  return nums.map((num, i) => {
+    const type = order[i < 7 ? i : 13 - i];
+    const { position, rotation } = toothPlacement(num, arch);
+    const anchor = labialAnchor(type, arch);
+    const out = anchor.z + BRACKET_SLOT_DEPTH;
+    return {
       id: `point-${arch}-${i}`,
-      position: new Vector3(x, y, z),
+      position: new Vector3(position.x + Math.sin(rotation.y) * out, position.y + anchor.y, position.z + Math.cos(rotation.y) * out),
       index: i,
-      isEditable: i % 2 === 0, // Every other point is editable
-    });
-  }
-  
-  return points;
+      isEditable: true,
+    };
+  });
 }

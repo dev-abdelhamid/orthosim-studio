@@ -3,13 +3,13 @@ import { Canvas, ThreeEvent, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, Lightformer } from '@react-three/drei';
 import { Tooth, ToothNumber, ToolType, ViewAngle, ArchType } from '@/types/dental';
 import { ArchwireConfig, ARCHWIRE_SIZES } from '@/types/archwire';
-import { crownGeometry, gingivaGeometry } from '@/lib/dentalAnatomy';
+import { crownGeometry, gingivaGeometry, rootGeometry, labialAnchor, BRACKET_SLOT_DEPTH } from '@/lib/dentalAnatomy';
 import * as THREE from 'three';
 
-type Palette = Record<'enamel' | 'gingiva' | 'primary' | 'hover' | 'background' | 'wire' | 'light', THREE.Color>;
+type Palette = Record<'enamel' | 'root' | 'composite' | 'ceramic' | 'gingiva' | 'primary' | 'hover' | 'background' | 'wire' | 'light', THREE.Color>;
 function usePalette(): Palette {
   const [palette, setPalette] = useState<Palette>(() => ({
-    enamel: new THREE.Color(), gingiva: new THREE.Color(), primary: new THREE.Color(),
+    enamel: new THREE.Color(), root: new THREE.Color(), composite: new THREE.Color(), ceramic: new THREE.Color(), gingiva: new THREE.Color(), primary: new THREE.Color(),
     hover: new THREE.Color(), background: new THREE.Color(), wire: new THREE.Color(), light: new THREE.Color(),
   }));
   useEffect(() => {
@@ -18,7 +18,8 @@ function usePalette(): Palette {
       const values = css.getPropertyValue(name).trim().split(/\s+/).map(parseFloat);
       return new THREE.Color().setHSL(values[0] / 360, values[1] / 100, values[2] / 100, THREE.SRGBColorSpace);
     };
-    setPalette({ enamel: token('--dental-enamel'), gingiva: token('--dental-gingiva'),
+    setPalette({ enamel: token('--dental-enamel'), root: token('--dental-root'),
+      composite: token('--dental-composite'), ceramic: token('--dental-ceramic'), gingiva: token('--dental-gingiva'),
       primary: token('--primary'), hover: token('--accent'), background: token('--viewer-background'),
       wire: token('--dental-wire'), light: token('--card') });
   }, []);
@@ -29,33 +30,69 @@ interface ToothMeshProps {
   isSelected: boolean;
   onSelect: (id: ToothNumber) => void;
   palette: Palette;
+  showRoots: boolean;
 }
-function ToothMesh({ tooth, isSelected, onSelect, palette }: ToothMeshProps) {
+function ToothMesh({ tooth, isSelected, onSelect, palette, showRoots }: ToothMeshProps) {
   const [hovered, setHovered] = useState(false);
   const geometry = useMemo(() => crownGeometry(tooth.type, tooth.arch), [tooth.type, tooth.arch]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const roots = useMemo(() => rootGeometry(tooth.type, tooth.arch), [tooth.type, tooth.arch]);
+  useEffect(() => () => roots.dispose(), [roots]);
   const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     onSelect(tooth.id);
   }, [onSelect, tooth.id]);
   if (tooth.isExtracted) return null;
   return (
-    <mesh position={[tooth.position.x, tooth.position.y, tooth.position.z]}
-      rotation={[tooth.rotation.x, tooth.rotation.y, tooth.rotation.z]} geometry={geometry}
-      onClick={handleClick} onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
-      onPointerOut={() => setHovered(false)} castShadow receiveShadow>
-      <meshPhysicalMaterial color={isSelected ? palette.primary : hovered ? palette.hover : palette.enamel}
-        roughness={0.29} metalness={0} clearcoat={0.38} clearcoatRoughness={0.22}
-        side={THREE.DoubleSide} />
-    </mesh>
+    <group position={[tooth.position.x, tooth.position.y, tooth.position.z]}
+      rotation={[tooth.rotation.x, tooth.rotation.y, tooth.rotation.z]}>
+      <mesh geometry={geometry} onClick={handleClick}
+        onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
+        onPointerOut={() => setHovered(false)} castShadow receiveShadow>
+        <meshPhysicalMaterial color={isSelected ? palette.primary : hovered ? palette.hover : palette.enamel}
+          roughness={0.24} metalness={0} clearcoat={0.55} clearcoatRoughness={0.18}
+          sheen={0.35} sheenColor={palette.light} side={THREE.DoubleSide} />
+      </mesh>
+      {showRoots && <mesh geometry={roots}>
+        <meshStandardMaterial color={palette.root} roughness={0.6} />
+      </mesh>}
+      <Appliances tooth={tooth} palette={palette} />
+    </group>
   );
 }
-function GumMesh({ arch, palette }: { arch: ArchType; palette: Palette }) {
+function Appliances({ tooth, palette }: { tooth: Tooth; palette: Palette }) {
+  const anchor = labialAnchor(tooth.type, tooth.arch);
+  const up = tooth.arch === 'maxillary' ? 1 : -1;
+  const b = tooth.bracket;
+  const esthetic = b?.type === 'ceramic';
+  return <>
+    {b && <group position={[0, anchor.y, anchor.z]}>
+      <mesh position={[0, 0, .3]} castShadow>
+        <boxGeometry args={[3.2, 3, .6]} />
+        <meshStandardMaterial color={esthetic ? palette.ceramic : palette.wire} metalness={esthetic ? 0 : .85} roughness={esthetic ? .35 : .25} />
+      </mesh>
+      {[-1, 1].map(sx => [-1, 1].map(sy => <mesh key={`${sx}${sy}`} position={[sx * 1.05, sy * 1.05, BRACKET_SLOT_DEPTH - .2]} castShadow>
+        <boxGeometry args={[.9, .9, 1.4]} />
+        <meshStandardMaterial color={esthetic ? palette.ceramic : palette.wire} metalness={esthetic ? 0 : .9} roughness={.22} />
+      </mesh>))}
+      {b.type === 'selfLigating' && <mesh position={[0, 0, BRACKET_SLOT_DEPTH + .65]}>
+        <boxGeometry args={[2.4, 3.1, .25]} /><meshStandardMaterial color={palette.wire} metalness={.9} roughness={.15} />
+      </mesh>}
+    </group>}
+    {tooth.attachments.map(a => <mesh key={a.id} castShadow
+      position={[a.position.x, anchor.y - up * (b ? 3 : 0) + up * a.position.y, anchor.z + a.size.depth * .35]}
+      rotation={[0, 0, a.rotation.z]} scale={[a.size.width, a.size.height, a.size.depth]}>
+      {a.type === 'ellipsoid' ? <sphereGeometry args={[.5, 20, 12]} /> : <boxGeometry args={[1, 1, 1]} />}
+      <meshPhysicalMaterial color={palette.composite} roughness={.3} clearcoat={.4} transparent opacity={.92} />
+    </mesh>)}
+  </>;
+}
+function GumMesh({ arch, palette, seeThrough }: { arch: ArchType; palette: Palette; seeThrough: boolean }) {
   const geometry = useMemo(() => gingivaGeometry(arch), [arch]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} castShadow receiveShadow>
-    <meshPhysicalMaterial color={palette.gingiva} roughness={0.48} clearcoat={0.18}
-      side={THREE.DoubleSide} />
+    <meshPhysicalMaterial color={palette.gingiva} roughness={0.42} clearcoat={0.3} sheen={0.4} sheenColor={palette.light}
+      transparent={seeThrough} opacity={seeThrough ? .38 : 1} depthWrite={!seeThrough} side={THREE.DoubleSide} />
   </mesh>;
 }
 function Archwire({ config, palette }: { config: ArchwireConfig; palette: Palette }) {
@@ -88,6 +125,9 @@ interface DentalScene3DProps {
   visibleArch: ArchType | 'both';
   currentView: ViewAngle;
   archwires?: ArchwireConfig[];
+  showRoots?: boolean;
+  /** Mandibular opening around a posterior hinge, degrees. */
+  jawOpening?: number;
 }
 function DentalCamera({ view }: { view: ViewAngle }) {
   const { size } = useThree();
@@ -101,7 +141,7 @@ function DentalCamera({ view }: { view: ViewAngle }) {
   return <PerspectiveCamera makeDefault position={positions[view]} fov={38} near={.1} far={1500} />;
 }
 const DentalScene3D: React.FC<DentalScene3DProps> = ({ teeth, selectedToothId, onSelectTooth,
-  visibleArch, currentView, archwires = [] }) => {
+  visibleArch, currentView, archwires = [], showRoots = false, jawOpening = 0 }) => {
   const palette = usePalette();
   return <Canvas className="w-full h-full" shadows dpr={[1, 1.5]}
     onPointerMissed={() => onSelectTooth(null)} gl={{ antialias: true, preserveDrawingBuffer: true }}>
@@ -120,13 +160,20 @@ const DentalScene3D: React.FC<DentalScene3DProps> = ({ teeth, selectedToothId, o
       <Lightformer intensity={1.8} position={[0, 35, 25]} scale={[70, 35, 1]} color={palette.light} />
       <Lightformer intensity={1} position={[-45, 0, 0]} rotation-y={Math.PI / 2} scale={[50, 25, 1]} color={palette.light} />
     </Environment>
-    {(visibleArch === 'both' || visibleArch === 'maxillary') && <GumMesh arch="maxillary" palette={palette} />}
-    {(visibleArch === 'both' || visibleArch === 'mandibular') && <GumMesh arch="mandibular" palette={palette} />}
-    {archwires.filter(wire => visibleArch === 'both' || wire.arch === visibleArch)
-      .map(wire => <Archwire key={wire.id} config={wire} palette={palette} />)}
-    {teeth.filter(t => visibleArch === 'both' || t.arch === visibleArch).map(tooth =>
-      <ToothMesh key={tooth.id} tooth={tooth} isSelected={selectedToothId === tooth.id}
-        onSelect={onSelectTooth} palette={palette} />)}
+    {(['maxillary', 'mandibular'] as const).filter(arch => visibleArch === 'both' || visibleArch === arch).map(arch => {
+      const content = <>
+        <GumMesh arch={arch} palette={palette} seeThrough={showRoots} />
+        {archwires.filter(wire => wire.arch === arch).map(wire => <Archwire key={wire.id} config={wire} palette={palette} />)}
+        {teeth.filter(t => t.arch === arch).map(tooth =>
+          <ToothMesh key={tooth.id} tooth={tooth} isSelected={selectedToothId === tooth.id}
+            onSelect={onSelectTooth} palette={palette} showRoots={showRoots} />)}
+      </>;
+      if (arch === 'maxillary') return <group key={arch}>{content}</group>;
+      // Hinge approximates the condylar axis: posterior and above the occlusal plane.
+      return <group key={arch} position={[0, 18, -62]} rotation={[jawOpening * Math.PI / 180, 0, 0]}>
+        <group position={[0, -18, 62]}>{content}</group>
+      </group>;
+    })}
   </Canvas>;
 };
 export default DentalScene3D;

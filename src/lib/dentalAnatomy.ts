@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ArchType, ToothType } from '@/types/dental';
 
 // Millimetres. Local +Z is labial/buccal; origin is the cervical margin.
@@ -14,6 +15,8 @@ export function dimensions(type: ToothType, arch: ArchType): [number, number, nu
   if (arch === 'maxillary') return [w, h, d];
   return [type === 'centralIncisor' ? 5.5 : type === 'lateralIncisor' ? 6 : type === 'canine' ? 6.5 : w * 1.03, h * .93, d * .92];
 }
+// Cervical-margin height from the occlusal plane; chosen so upper incisors overlap lowers (~2 mm overbite).
+export const OCCLUSAL_GAP = 9.4;
 export function archPoint(angle: number, arch: ArchType) {
   const a = arch === 'maxillary' ? 28 : 26;
   const b = arch === 'maxillary' ? 46 : 44;
@@ -35,7 +38,7 @@ export function toothPlacement(num: number, arch: ArchType) {
   const a = arch === 'maxillary' ? 28 : 26;
   const b = arch === 'maxillary' ? 46 : 44;
   return {
-    position: { x: side * prev.x, y: arch === 'maxillary' ? 12 : -12, z: prev.z },
+    position: { x: side * prev.x, y: arch === 'maxillary' ? OCCLUSAL_GAP : -OCCLUSAL_GAP, z: prev.z },
     rotation: { x: 0, y: side * Math.atan2(b * Math.sin(angle), a * Math.cos(angle)), z: 0 },
   };
 }
@@ -116,7 +119,7 @@ export function gingivaGeometry(arch: ArchType) {
       const phi = j / radial * Math.PI * 2;
       const offset = 5.3 * Math.cos(phi);
       const scallop = .5 * Math.cos(angle * 30) * Math.max(0, -Math.sin(phi));
-      positions.push(p.x + normal.x * offset, direction * (16 + 5.1 * Math.sin(phi) + scallop), p.z + normal.y * offset);
+      positions.push(p.x + normal.x * offset, direction * (14.8 + 5.1 * Math.sin(phi) + scallop), p.z + normal.y * offset);
     }
   }
   for (let i = 0; i < segments; i++) for (let j = 0; j < radial; j++) {
@@ -129,3 +132,40 @@ export function gingivaGeometry(arch: ArchType) {
   geo.computeVertexNormals();
   return geo;
 }
+const ROOT_LENGTH: Record<ToothType, number> = {
+  centralIncisor: 13, lateralIncisor: 13, canine: 17, firstPremolar: 14,
+  secondPremolar: 14, firstMolar: 12.5, secondMolar: 12, thirdMolar: 11,
+};
+/** Height (along crown axis) and labial depth where a bracket/attachment sits, in tooth-local mm. */
+export function labialAnchor(type: ToothType, arch: ArchType, t = .45) {
+  const [, h, d] = dimensions(type, arch);
+  const anterior = type.includes('Incisor');
+  const fullness = .76 + .27 * Math.sin(Math.PI * Math.min(t * .85, 1));
+  const depth = anterior ? 1 - .72 * t * t : 1 - .12 * t;
+  const direction = arch === 'maxillary' ? -1 : 1;
+  return { y: direction * h * t, z: d / 2 * fullness * depth + (anterior ? .3 * Math.sin(t * Math.PI) : 0) };
+}
+/** Tapered roots: single for anterior/premolars, three for maxillary molars, two for mandibular molars. */
+export function rootGeometry(type: ToothType, arch: ArchType) {
+  const [w, , d] = dimensions(type, arch);
+  const length = ROOT_LENGTH[type] * (arch === 'mandibular' ? .95 : 1);
+  const up = arch === 'maxillary' ? 1 : -1;
+  const molar = type.includes('Molar');
+  const roots: [number, number, number][] = !molar ? [[0, 0, Math.min(w, d) * .36]]
+    : arch === 'maxillary' ? [[-w * .22, d * .2, w * .17], [w * .22, d * .2, w * .17], [0, -d * .22, w * .19]]
+    : [[-w * .25, 0, w * .19], [w * .25, 0, w * .19]];
+  const parts = roots.map(([x, z, r]) => {
+    const g = new THREE.CylinderGeometry(r * .18, r, length, 18, 6);
+    if (up < 0) g.rotateX(Math.PI);
+    g.scale(1, 1, !molar ? d / w * .95 : 1);
+    g.translate(x, up * (length / 2 - .4), z);
+    return g;
+  });
+  const merged = mergeGeometries(parts)!;
+  parts.forEach(p => p.dispose());
+  merged.computeVertexNormals();
+  return merged;
+}
+
+/** Distance from the labial enamel to the bracket slot centre, mm. */
+export const BRACKET_SLOT_DEPTH = 1.5;
