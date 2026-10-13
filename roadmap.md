@@ -3,3 +3,4 @@
 - [x] Use one coordinate convention and arch layout for teeth and gingiva.
 - [x] Verify frontal, occlusal and mobile rendering and tooth selection.- [x] Roots with see-through gingiva, overbite/overjet and jaw opening hinge.
 - [x] Bond brackets/attachments per tooth from the appliances tab; default wire passes through bracket slots.
+- [ ] Add signed incisor overlap controls, live model measurements, and stage preservation; verify adjustment and reset.
