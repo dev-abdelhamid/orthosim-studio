@@ -5,6 +5,8 @@ import { Tooth, ToothNumber, ToolType, ViewAngle, ArchType } from '@/types/denta
 import { ArchwireConfig, ARCHWIRE_SIZES } from '@/types/archwire';
 import { crownGeometry, gingivaGeometry, rootGeometry, labialAnchor, BRACKET_SLOT_DEPTH } from '@/lib/dentalAnatomy';
 import * as THREE from 'three';
+import { MANDIBULAR_HINGE, measureIncisorOcclusion, ZERO_OCCLUSION, type OcclusionOffset } from '@/lib/incisorOcclusion';
+import { OcclusionMeasurements } from './OcclusionMeasurements';
 
 type Palette = Record<'enamel' | 'root' | 'composite' | 'ceramic' | 'gingiva' | 'primary' | 'hover' | 'background' | 'wire' | 'light', THREE.Color>;
 function usePalette(): Palette {
@@ -128,6 +130,8 @@ interface DentalScene3DProps {
   showRoots?: boolean;
   /** Mandibular opening around a posterior hinge, degrees. */
   jawOpening?: number;
+  occlusionOffset?: OcclusionOffset;
+  showOcclusionMeasurements?: boolean;
 }
 function DentalCamera({ view }: { view: ViewAngle }) {
   const { size } = useThree();
@@ -141,7 +145,8 @@ function DentalCamera({ view }: { view: ViewAngle }) {
   return <PerspectiveCamera makeDefault position={positions[view]} fov={38} near={.1} far={1500} />;
 }
 const DentalScene3D: React.FC<DentalScene3DProps> = ({ teeth, selectedToothId, onSelectTooth,
-  visibleArch, currentView, archwires = [], showRoots = false, jawOpening = 0 }) => {
+  visibleArch, currentView, archwires = [], showRoots = false, jawOpening = 0,
+  occlusionOffset = ZERO_OCCLUSION, showOcclusionMeasurements = false }) => {
   const palette = usePalette();
   return <Canvas className="w-full h-full" shadows dpr={[1, 1.5]}
     onPointerMissed={() => onSelectTooth(null)} gl={{ antialias: true, preserveDrawingBuffer: true }}>
@@ -170,10 +175,12 @@ const DentalScene3D: React.FC<DentalScene3DProps> = ({ teeth, selectedToothId, o
       </>;
       if (arch === 'maxillary') return <group key={arch}>{content}</group>;
       // Hinge approximates the condylar axis: posterior and above the occlusal plane.
-      return <group key={arch} position={[0, 18, -62]} rotation={[jawOpening * Math.PI / 180, 0, 0]}>
-        <group position={[0, -18, 62]}>{content}</group>
+      return <group key={arch} position={MANDIBULAR_HINGE} rotation={[jawOpening * Math.PI / 180, 0, 0]}>
+        <group position={[0, -18 + occlusionOffset.vertical, 62 + occlusionOffset.horizontal]}>{content}</group>
       </group>;
     })}
+    {showOcclusionMeasurements && visibleArch === 'both' && <OcclusionMeasurements
+      pairs={measureIncisorOcclusion(teeth, occlusionOffset, jawOpening)} color={palette.primary} />}
   </Canvas>;
 };
 export default DentalScene3D;
