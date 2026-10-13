@@ -90,6 +90,7 @@ export interface TreatmentStage {
   name: string;
   order: number;
   teeth: Tooth[];
+  occlusionOffset?: { vertical: number; horizontal: number };
   archwire?: Archwire;
   timestamp: number;
   notes: string;

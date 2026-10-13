@@ -1,4 +1,5 @@
 import { toothPlacement } from '@/lib/dentalAnatomy';
+import { offsetForOverlap, ZERO_OCCLUSION, type OcclusionOffset } from '@/lib/incisorOcclusion';
 import { useState, useCallback, useMemo, useTransition } from 'react';
 import { 
   Tooth, 
@@ -80,6 +81,10 @@ export const useDentalModel = () => {
   const [currentTool, setCurrentTool] = useState<ToolType>('select');
   const [currentView, setCurrentView] = useState<ViewAngle>('front');
   const [visibleArch, setVisibleArch] = useState<ArchType | 'both'>('both');
+  const [occlusionOffset, setOcclusionOffset] = useState<OcclusionOffset>(ZERO_OCCLUSION);
+  const setIncisorOverlap = useCallback((axis: keyof OcclusionOffset, target: number) => {
+    setOcclusionOffset(prev => offsetForOverlap(teeth, prev, axis, target));
+  }, [teeth]);
   
   // Treatment state
   const [treatmentPlan, setTreatmentPlan] = useState<TreatmentPlan | null>(null);
@@ -212,6 +217,7 @@ export const useDentalModel = () => {
       name: 'الوضع الأولي',
       order: 0,
       teeth: JSON.parse(JSON.stringify(teeth)),
+      occlusionOffset: { ...occlusionOffset },
       timestamp: now,
       notes: '',
     };
@@ -226,7 +232,7 @@ export const useDentalModel = () => {
     
     setTreatmentPlan(plan);
     setCurrentStageIndex(0);
-  }, [teeth]);
+  }, [teeth, occlusionOffset]);
 
   const addTreatmentStage = useCallback((name: string, notes: string = '') => {
     if (!treatmentPlan) return;
@@ -237,6 +243,7 @@ export const useDentalModel = () => {
       name,
       order: treatmentPlan.stages.length,
       teeth: JSON.parse(JSON.stringify(teeth)),
+      occlusionOffset: { ...occlusionOffset },
       timestamp: now,
       notes,
     };
@@ -248,13 +255,14 @@ export const useDentalModel = () => {
     } : null);
     
     setCurrentStageIndex(treatmentPlan.stages.length);
-  }, [treatmentPlan, teeth]);
+  }, [treatmentPlan, teeth, occlusionOffset]);
 
   const goToStage = useCallback((index: number) => {
     if (!treatmentPlan || index < 0 || index >= treatmentPlan.stages.length) return;
     
     setCurrentStageIndex(index);
     setTeeth(JSON.parse(JSON.stringify(treatmentPlan.stages[index].teeth)));
+    setOcclusionOffset(treatmentPlan.stages[index].occlusionOffset ?? ZERO_OCCLUSION);
   }, [treatmentPlan]);
 
   // Reset model
@@ -263,6 +271,7 @@ export const useDentalModel = () => {
       setTeeth(createInitialTeeth());
       setSelectedToothId(null);
       setAppliedForces([]);
+      setOcclusionOffset(ZERO_OCCLUSION);
     });
   }, []);
 
@@ -272,10 +281,11 @@ export const useDentalModel = () => {
       teeth,
       treatmentPlan,
       currentStageIndex,
+      occlusionOffset,
       timestamp: Date.now(),
     };
     localStorage.setItem('dental-model-state', JSON.stringify(data));
-  }, [teeth, treatmentPlan, currentStageIndex]);
+  }, [teeth, treatmentPlan, currentStageIndex, occlusionOffset]);
 
   // Load from localStorage
   const loadFromLocalStorage = useCallback(() => {
@@ -286,6 +296,8 @@ export const useDentalModel = () => {
         setTeeth(data.teeth);
         setTreatmentPlan(data.treatmentPlan);
         setCurrentStageIndex(data.currentStageIndex);
+        const offset = data.occlusionOffset;
+        setOcclusionOffset(offset && Number.isFinite(offset.vertical) && Number.isFinite(offset.horizontal) ? offset : ZERO_OCCLUSION);
       });
       return true;
     }
@@ -307,6 +319,9 @@ export const useDentalModel = () => {
     appliedForces,
     forceMultiplier,
     isPending,
+    occlusionOffset,
+    setIncisorOverlap,
+    resetOcclusion: () => setOcclusionOffset(ZERO_OCCLUSION),
     
     // Actions
     selectTooth,

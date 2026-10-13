@@ -11,6 +11,7 @@ import Header from '@/components/layout/Header';
 import ToolsSidebar from '@/components/layout/ToolsSidebar';
 import DentalScene3D from '@/components/3d/DentalScene3D';
 import ToothInfoPanel from '@/components/info/ToothInfoPanel';
+import { OcclusionPanel } from '@/components/info/OcclusionPanel';
 import TreatmentStagesPanel from '@/components/treatment/TreatmentStagesPanel';
 import ArchwirePanel from '@/components/archwire/ArchwirePanel';
 import { useDentalModel } from '@/hooks/useDentalModel';
@@ -35,6 +36,7 @@ const OrthodonticPlatform: React.FC = () => {
   const [activeTab, setActiveTab] = useState('info');
   const [showRoots, setShowRoots] = useState(false);
   const [jawOpening, setJawOpening] = useState(0);
+  const [showOcclusionMeasurements, setShowOcclusionMeasurements] = useState(false);
 
   const {
     teeth,
@@ -62,6 +64,9 @@ const OrthodonticPlatform: React.FC = () => {
     setForceMultiplier,
     resetModel,
     saveToLocalStorage,
+    occlusionOffset,
+    setIncisorOverlap,
+    resetOcclusion,
   } = useDentalModel();
 
   const {
@@ -142,7 +147,7 @@ const OrthodonticPlatform: React.FC = () => {
               <Button
                 variant="secondary"
                 size="icon"
-                onClick={resetModel}
+                onClick={() => { resetModel(); setJawOpening(0); }}
                 className="h-8 w-8 sm:h-9 sm:w-9 glass-medical"
               >
                 <RotateCcw size={14} className="sm:w-4 sm:h-4" />
@@ -190,6 +195,8 @@ const OrthodonticPlatform: React.FC = () => {
                 archwires={archwires}
                 showRoots={showRoots}
                 jawOpening={jawOpening}
+                occlusionOffset={occlusionOffset}
+                showOcclusionMeasurements={showOcclusionMeasurements || currentTool === 'measure'}
               />
             </Suspense>
 
@@ -237,6 +244,12 @@ const OrthodonticPlatform: React.FC = () => {
 
         {/* Right Panel - Info & Archwire */}
         <aside className="w-full lg:w-72 xl:w-80 p-2 sm:p-3 lg:p-4 space-y-3 lg:space-y-4 overflow-y-auto scrollbar-medical order-first lg:order-last border-b lg:border-b-0 lg:border-s border-border bg-background/50 lg:bg-transparent">
+          <OcclusionPanel teeth={teeth} offset={occlusionOffset} opening={jawOpening}
+            showMeasurements={showOcclusionMeasurements || currentTool === 'measure'}
+            onShowMeasurements={show => { setShowOcclusionMeasurements(show); if (!show && currentTool === 'measure') setCurrentTool('select'); }}
+            onChange={setIncisorOverlap}
+            onReset={() => { resetOcclusion(); setJawOpening(0); }}
+            onSideView={() => { setVisibleArch('both'); setCurrentView('right'); setShowOcclusionMeasurements(true); setJawOpening(0); }} />
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir="rtl">
             <TabsList className="w-full grid grid-cols-3 h-9">
               <TabsTrigger value="info" className="text-xs sm:text-sm">
