@@ -12,6 +12,8 @@ import ToolsSidebar from '@/components/layout/ToolsSidebar';
 import DentalScene3D from '@/components/3d/DentalScene3D';
 import ToothInfoPanel from '@/components/info/ToothInfoPanel';
 import { OcclusionPanel } from '@/components/info/OcclusionPanel';
+import { StageComparisonPanel } from '@/components/info/StageComparisonPanel';
+import { compareStages } from '@/lib/occlusionStages';
 import TreatmentStagesPanel from '@/components/treatment/TreatmentStagesPanel';
 import ArchwirePanel from '@/components/archwire/ArchwirePanel';
 import { useDentalModel } from '@/hooks/useDentalModel';
@@ -37,6 +39,8 @@ const OrthodonticPlatform: React.FC = () => {
   const [showRoots, setShowRoots] = useState(false);
   const [jawOpening, setJawOpening] = useState(0);
   const [showOcclusionMeasurements, setShowOcclusionMeasurements] = useState(false);
+  const [comparePair, setComparePair] = useState<[number, number]>([0, 1]);
+  const [highlightComparison, setHighlightComparison] = useState(false);
 
   const {
     teeth,
@@ -197,6 +201,8 @@ const OrthodonticPlatform: React.FC = () => {
                 jawOpening={jawOpening}
                 occlusionOffset={occlusionOffset}
                 showOcclusionMeasurements={showOcclusionMeasurements || currentTool === 'measure'}
+                stageComparison={highlightComparison && treatmentPlan?.stages[comparePair[0]] && treatmentPlan.stages[comparePair[1]]
+                  ? compareStages(treatmentPlan.stages[comparePair[0]], treatmentPlan.stages[comparePair[1]]) : null}
               />
             </Suspense>
 
@@ -250,6 +256,9 @@ const OrthodonticPlatform: React.FC = () => {
             onChange={setIncisorOverlap}
             onReset={() => { resetOcclusion(); setJawOpening(0); }}
             onSideView={() => { setVisibleArch('both'); setCurrentView('right'); setShowOcclusionMeasurements(true); setJawOpening(0); }} />
+          <StageComparisonPanel teeth={teeth} offset={occlusionOffset} opening={jawOpening} plan={treatmentPlan}
+            pair={comparePair} onPair={setComparePair} highlight={highlightComparison}
+            onHighlight={v => { setHighlightComparison(v); if (v) { setVisibleArch('both'); setJawOpening(0); } }} />
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir="rtl">
             <TabsList className="w-full grid grid-cols-3 h-9">
               <TabsTrigger value="info" className="text-xs sm:text-sm">

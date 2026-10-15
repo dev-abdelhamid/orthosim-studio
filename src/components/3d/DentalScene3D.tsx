@@ -7,6 +7,8 @@ import { crownGeometry, gingivaGeometry, rootGeometry, labialAnchor, BRACKET_SLO
 import * as THREE from 'three';
 import { MANDIBULAR_HINGE, measureIncisorOcclusion, ZERO_OCCLUSION, type OcclusionOffset } from '@/lib/incisorOcclusion';
 import { OcclusionMeasurements } from './OcclusionMeasurements';
+import { StageComparisonOverlay } from './StageComparisonOverlay';
+import type { StageComparison } from '@/lib/occlusionStages';
 
 type Palette = Record<'enamel' | 'root' | 'composite' | 'ceramic' | 'gingiva' | 'primary' | 'hover' | 'background' | 'wire' | 'light', THREE.Color>;
 function usePalette(): Palette {
@@ -132,6 +134,8 @@ interface DentalScene3DProps {
   jawOpening?: number;
   occlusionOffset?: OcclusionOffset;
   showOcclusionMeasurements?: boolean;
+  /** Closed-jaw landmark changes between two saved stages. */
+  stageComparison?: StageComparison | null;
 }
 function DentalCamera({ view }: { view: ViewAngle }) {
   const { size } = useThree();
@@ -146,7 +150,7 @@ function DentalCamera({ view }: { view: ViewAngle }) {
 }
 const DentalScene3D: React.FC<DentalScene3DProps> = ({ teeth, selectedToothId, onSelectTooth,
   visibleArch, currentView, archwires = [], showRoots = false, jawOpening = 0,
-  occlusionOffset = ZERO_OCCLUSION, showOcclusionMeasurements = false }) => {
+  occlusionOffset = ZERO_OCCLUSION, showOcclusionMeasurements = false, stageComparison }) => {
   const palette = usePalette();
   return <Canvas className="w-full h-full" shadows dpr={[1, 1.5]}
     onPointerMissed={() => onSelectTooth(null)} gl={{ antialias: true, preserveDrawingBuffer: true }}>
@@ -181,6 +185,7 @@ const DentalScene3D: React.FC<DentalScene3DProps> = ({ teeth, selectedToothId, o
     })}
     {showOcclusionMeasurements && visibleArch === 'both' && <OcclusionMeasurements
       pairs={measureIncisorOcclusion(teeth, occlusionOffset, jawOpening)} color={palette.primary} />}
+    {stageComparison && <StageComparisonOverlay pairs={stageComparison} before={palette.hover} after={palette.primary} />}
   </Canvas>;
 };
 export default DentalScene3D;
