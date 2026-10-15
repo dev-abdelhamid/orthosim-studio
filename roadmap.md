@@ -4,3 +4,5 @@
 - [x] Verify frontal, occlusal and mobile rendering and tooth selection.- [x] Roots with see-through gingiva, overbite/overjet and jaw opening hinge.
 - [x] Bond brackets/attachments per tooth from the appliances tab; default wire passes through bracket slots.
 - [x] Add signed incisor overlap controls, live model measurements, and stage preservation; verify adjustment and reset.
+- [x] CSV export of current/stage occlusion, two-stage comparison with 3D highlight.
+- [ ] AI scenario suggestions (blocked: Lovable Cloud failed to enable).
