@@ -199,6 +199,8 @@ const OrthodonticPlatform: React.FC = () => {
                 jawOpening={jawOpening}
                 occlusionOffset={occlusionOffset}
                 showOcclusionMeasurements={showOcclusionMeasurements || currentTool === 'measure'}
+                stageComparison={highlightComparison && treatmentPlan?.stages[comparePair[0]] && treatmentPlan.stages[comparePair[1]]
+                  ? compareStages(treatmentPlan.stages[comparePair[0]], treatmentPlan.stages[comparePair[1]]) : null}
               />
             </Suspense>
 
