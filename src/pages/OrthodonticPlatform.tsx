@@ -12,6 +12,8 @@ import ToolsSidebar from '@/components/layout/ToolsSidebar';
 import DentalScene3D from '@/components/3d/DentalScene3D';
 import ToothInfoPanel from '@/components/info/ToothInfoPanel';
 import { OcclusionPanel } from '@/components/info/OcclusionPanel';
+import { StageComparisonPanel } from '@/components/info/StageComparisonPanel';
+import { compareStages } from '@/lib/occlusionStages';
 import TreatmentStagesPanel from '@/components/treatment/TreatmentStagesPanel';
 import ArchwirePanel from '@/components/archwire/ArchwirePanel';
 import { useDentalModel } from '@/hooks/useDentalModel';
