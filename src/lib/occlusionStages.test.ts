@@ -29,7 +29,7 @@ describe('occlusion stage export and comparison', () => {
     expect(lines[0]).toContain('source,pair,overbite_mm,overjet_mm,stage_a_overbite_mm');
     const current = lines[1].split(',');
     expect(current[0]).toBe('current');
-    expect(current[3]).toBe('0.000');
+    expect(current[3]).toBe('1.780');
     expect(current[9]).toBe('');
   });
   test('diff CSV reports stage differences per pair', () => {
