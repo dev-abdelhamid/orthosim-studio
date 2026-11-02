@@ -1,7 +1,7 @@
 import React, { Suspense, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Loader2, RotateCcw, Maximize, Minimize, Spline, Wrench, Trash2 } from 'lucide-react';
+import { Loader2, RotateCcw, Maximize, Minimize, Spline, Wrench, Trash2, Sparkles } from 'lucide-react';
 import BracketLibrary from '@/components/library/BracketLibrary';
 import AttachmentLibrary from '@/components/library/AttachmentLibrary';
 import { Slider } from '@/components/ui/slider';
@@ -13,6 +13,7 @@ import DentalScene3D from '@/components/3d/DentalScene3D';
 import ToothInfoPanel from '@/components/info/ToothInfoPanel';
 import { OcclusionPanel } from '@/components/info/OcclusionPanel';
 import { StageComparisonPanel } from '@/components/info/StageComparisonPanel';
+import { ScenarioAdvisorPanel } from '@/components/info/ScenarioAdvisorPanel';
 import { compareStages } from '@/lib/occlusionStages';
 import TreatmentStagesPanel from '@/components/treatment/TreatmentStagesPanel';
 import ArchwirePanel from '@/components/archwire/ArchwirePanel';
@@ -260,7 +261,7 @@ const OrthodonticPlatform: React.FC = () => {
             pair={comparePair} onPair={setComparePair} highlight={highlightComparison}
             onHighlight={v => { setHighlightComparison(v); if (v) { setVisibleArch('both'); setJawOpening(0); } }} />
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir="rtl">
-            <TabsList className="w-full grid grid-cols-3 h-9">
+            <TabsList className="w-full grid grid-cols-4 h-9">
               <TabsTrigger value="info" className="text-xs sm:text-sm">
                 {t('info.selectedTooth')}
               </TabsTrigger>
@@ -271,6 +272,10 @@ const OrthodonticPlatform: React.FC = () => {
               <TabsTrigger value="appliances" className="text-xs sm:text-sm flex items-center gap-1">
                 <Wrench size={14} />
                 <span className="hidden sm:inline">الأجهزة</span>
+              </TabsTrigger>
+              <TabsTrigger value="advisor" className="text-xs sm:text-sm flex items-center gap-1">
+                <Sparkles size={14} />
+                <span className="hidden sm:inline">سيناريوهات AI</span>
               </TabsTrigger>
             </TabsList>
             
@@ -295,6 +300,11 @@ const OrthodonticPlatform: React.FC = () => {
               ) : (
                 <p className="text-sm text-muted-foreground text-center py-6">اختر سنًا في العارض لإضافة حاصرة أو ملحق</p>
               )}
+            </TabsContent>
+
+            <TabsContent value="advisor" className="mt-3">
+              <ScenarioAdvisorPanel teeth={teeth} offset={occlusionOffset}
+                onApply={(axis, target) => setIncisorOverlap(axis, target)} />
             </TabsContent>
 
             <TabsContent value="archwire" className="mt-3">

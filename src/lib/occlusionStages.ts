@@ -28,6 +28,21 @@ export function buildOcclusionCsv(current: { teeth: Tooth[]; offset: OcclusionOf
   return '\uFEFF' + [header, ...rows].map(r => r.map(cell).join(',')).join('\n');
 }
 
+/** Standalone researcher file: current closed-jaw readings plus the A→B differences of the selected pair. */
+export function buildOcclusionDiffCsv(current: { teeth: Tooth[]; offset: OcclusionOffset }, a: TreatmentStage, b: TreatmentStage) {
+  const header = ['source', 'pair', 'overbite_mm', 'overjet_mm',
+    'stage_a_overbite_mm', 'stage_a_overjet_mm', 'stage_b_overbite_mm', 'stage_b_overjet_mm',
+    'd_overbite_mm', 'd_overjet_mm'];
+  const rows: (string | number)[][] = [];
+  measureIncisorOcclusion(current.teeth, current.offset).forEach(p =>
+    rows.push(['current', `${p.upperId}/${p.lowerId}`, mm(p.overbite), mm(p.overjet), '', '', '', '', '', '']));
+  compareStages(a, b).forEach(r =>
+    rows.push(['a_b_diff', `${r.upperId}/${r.lowerId}`, '', '',
+      mm(r.before.overbite), mm(r.before.overjet), mm(r.after.overbite), mm(r.after.overjet),
+      mm(r.dOverbite), mm(r.dOverjet)]));
+  return '\uFEFF' + [header, ...rows].map(r => r.map(cell).join(',')).join('\n');
+}
+
 export function compareStages(a: TreatmentStage, b: TreatmentStage) {
   const before = measureStage(a), after = measureStage(b);
   return after.flatMap(q => {

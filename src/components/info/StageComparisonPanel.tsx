@@ -2,7 +2,7 @@ import { Download, GitCompare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { buildOcclusionCsv, compareStages } from '@/lib/occlusionStages';
+import { buildOcclusionCsv, buildOcclusionDiffCsv, compareStages } from '@/lib/occlusionStages';
 import type { OcclusionOffset } from '@/lib/incisorOcclusion';
 import type { Tooth, TreatmentPlan } from '@/types/dental';
 
@@ -15,16 +15,19 @@ const signed = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}`;
 
 export function StageComparisonPanel({ teeth, offset, opening, plan, pair, onPair, highlight, onHighlight }: Props) {
   const stages = plan?.stages ?? [];
-  const exportCsv = () => {
-    const blob = new Blob([buildOcclusionCsv({ teeth, offset, opening }, stages)], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: `occlusion-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv` });
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  };
   const [ia, ib] = pair;
   const valid = stages[ia] && stages[ib];
   const rows = valid ? compareStages(stages[ia], stages[ib]) : [];
+  const download = (content: string, name: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  };
+  const exportCsv = () => download(buildOcclusionCsv({ teeth, offset, opening }, stages),
+    `occlusion-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`);
+  const exportDiff = () => { if (valid) download(buildOcclusionDiffCsv({ teeth, offset }, stages[ia], stages[ib]),
+    `occlusion-diff-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`); };
   const picker = (value: number, set: (v: number) => void, label: string) => (
     <Select dir="rtl" value={String(value)} onValueChange={v => set(Number(v))}>
       <SelectTrigger aria-label={label} className="h-8 text-xs"><SelectValue placeholder={label} /></SelectTrigger>
@@ -34,9 +37,15 @@ export function StageComparisonPanel({ teeth, offset, opening, plan, pair, onPai
   return <section dir="rtl" aria-label="مقارنة المراحل" className="space-y-3 border-b border-border pb-4">
     <div className="flex items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-foreground flex items-center gap-1"><GitCompare size={15} />مقارنة المراحل</h2>
-      <Button variant="outline" size="sm" className="h-8 text-xs" onClick={exportCsv}><Download size={14} className="me-1" />تصدير CSV</Button>
+      <div className="flex gap-1">
+        <Button variant="outline" size="sm" className="h-8 text-xs" onClick={exportCsv}><Download size={14} className="me-1" />تصدير CSV</Button>
+        <Button variant="outline" size="sm" className="h-8 text-xs" disabled={!valid}
+          onClick={exportDiff} title="قراءات حالية وفروق المرحلتين المحددتين">
+          <Download size={14} className="me-1" />تصدير الفروق
+        </Button>
+      </div>
     </div>
-    {stages.length < 2 ? <p className="text-xs text-muted-foreground">احفظ مرحلتين على الأقل للمقارنة. التصدير يشمل القياس الحالي وكل المراحل المحفوظة.</p> : <>
+    {stages.length < 2 ? <p className="text-xs text-muted-foreground">احفظ مرحلتين على الأقل للمقارنة. التصدير يشمل القياس الحالي وكل المراحل المحفوظة، وتصدير الفروق يغطي المرحلتين المحددتين.</p> : <>
       <div className="grid grid-cols-2 gap-2">
         {picker(ia, v => onPair([v, ib]), 'المرحلة الأولى')}
         {picker(ib, v => onPair([ia, v]), 'المرحلة الثانية')}
