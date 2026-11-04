@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
         + `\n\nاقترح سيناريوهات ضبط قابلة للاختبار تخدم الأهداف أعلاه مع المبررات.`,
       max_output_tokens: 1600,
     });
-    const scenarios = parseScenarios(extractText(response));
+    const { scenarios } = parseScenarios(extractText(response));
     return new Response(JSON.stringify({ scenarios }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (err) {
     if (err instanceof GatewayError) {
