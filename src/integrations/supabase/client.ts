@@ -12,7 +12,8 @@ function isNewSupabaseApiKey(value: string): boolean {
 }
 
 function createSupabaseFetch(supabaseKey: string): typeof fetch {
-  return (input, init) => {
+  // Generated-file patch: newer lib.dom requires `preconnect` on typeof fetch; cast keeps original behavior.
+  return ((input, init) => {
     const headers = new Headers(
       typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
     );
@@ -28,7 +29,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
     headers.set('apikey', supabaseKey);
     return fetch(input, { ...init, headers });
-  };
+  }) as typeof fetch;
 }
 
 // Import the supabase client like this:
