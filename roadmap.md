@@ -7,3 +7,7 @@
 - [x] CSV export of current/stage occlusion, two-stage comparison with 3D highlight.
 - [x] Standalone CSV export of current readings plus the A→B differences of the selected stage pair.
 - [x] AI scenario suggestions via Lovable Cloud edge function (AI Gateway): researcher goals + current readings → testable adjustment scenarios with rationale, one-click apply.
+- [ ] Public Arabic RTL marketing site with product-focused entry points into the orthodontic research workspace.
+- [ ] Cloud email authentication with researcher name, institution, and specialty profiles; confirmation, password recovery, and protected access.
+- [ ] Signed-in SaaS dashboard linking to the existing 3D workspace and account actions.
+- [x] Defer subscriptions and online payments until plans and prices are defined.
