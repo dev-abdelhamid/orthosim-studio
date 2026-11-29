@@ -115,7 +115,7 @@ const OrthodonticPlatform: React.FC = () => {
   }, [saveToLocalStorage]);
 
   return (
-    <div className="h-screen flex flex-col bg-background overflow-hidden">
+    <div className="h-full min-h-0 flex flex-col bg-background overflow-hidden">
       <Header />
 
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">

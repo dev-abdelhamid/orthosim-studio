@@ -8,11 +8,14 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
   const label = mode === 'signIn' ? copy.auth.googleSignIn : copy.auth.googleSignUp;
 
   const handleGoogleSignIn = async () => {
-    const result = await lovable.auth.signInWithOAuth('google', {
-      redirect_uri: `${window.location.origin}/auth/callback`,
-    });
-
-    if (result.error) toast.error(copy.auth.authError);
+    try {
+      const result = await lovable.auth.signInWithOAuth('google', {
+        redirect_uri: `${window.location.origin}/auth/callback`,
+      });
+      if (result.error) toast.error(copy.auth.authError);
+    } catch {
+      toast.error(copy.auth.authError);
+    }
   };
 
   return (

@@ -2,15 +2,19 @@ import { ArrowDown, ArrowRight, Box, Layers, Orbit, Ruler } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DentalHeroPreview } from '@/components/3d/DentalHeroPreview';
+import { useAuth } from '@/contexts/AuthContext';
 import { LanguageToggle } from '@/components/layout/LanguageToggle';
 import { useSaasContent } from '@/lib/saasTranslations';
 
 const featureIcons = [Box, Ruler, Layers];
 
 export default function MarketingHome() {
+  const { user } = useAuth();
   const copy = useSaasContent();
   const features = copy.marketing.capabilities;
   const workflow = copy.marketing.workflow;
+  const accountPath = user ? '/dashboard' : '/signup';
+  const loginPath = user ? '/dashboard' : '/login';
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -30,21 +34,21 @@ export default function MarketingHome() {
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <LanguageToggle />
           <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-            <Link to="/login">{copy.nav.login}</Link>
+            <Link to={loginPath}>{user ? copy.nav.dashboard : copy.nav.login}</Link>
           </Button>
           <Button size="sm" asChild>
-            <Link to="/signup">{copy.nav.signup}<ArrowRight className="flip-rtl" aria-hidden="true" /></Link>
+            <Link to={accountPath}>{user ? copy.nav.dashboard : copy.nav.signup}<ArrowRight className="flip-rtl" aria-hidden="true" /></Link>
           </Button>
         </div>
       </header>
 
       <main>
-        <section className="relative isolate min-h-[610px] overflow-hidden bg-[hsl(var(--viewer-background))] text-primary-foreground sm:min-h-[670px] lg:min-h-[730px]" aria-labelledby="marketing-title">
+        <section className="relative isolate h-[calc(100svh-230px)] min-h-[450px] max-h-[730px] overflow-hidden bg-[hsl(var(--viewer-background))] text-primary-foreground" aria-labelledby="marketing-title">
           <div className="absolute inset-0 z-0">
             <DentalHeroPreview />
           </div>
           <div className="pointer-events-none absolute inset-0 z-[1] bg-viewer-background/20" aria-hidden="true" />
-          <div className="relative z-10 mx-auto flex min-h-[610px] max-w-7xl items-start px-5 pb-24 pt-16 sm:min-h-[670px] sm:px-8 sm:pt-20 lg:min-h-[730px] lg:items-center lg:px-12 lg:pt-0">
+          <div className="relative z-10 mx-auto flex h-full max-w-7xl items-start px-5 pb-20 pt-12 sm:px-8 sm:pt-16 lg:items-center lg:px-12 lg:pt-0">
             <div className="max-w-2xl">
               <p className="inline-flex items-center gap-2 text-sm font-medium text-sidebar-primary-foreground/90">
                 <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
@@ -58,10 +62,10 @@ export default function MarketingHome() {
               </p>
               <div className="pointer-events-auto mt-8 flex flex-wrap items-center gap-3">
                 <Button size="lg" asChild>
-                  <Link to="/signup">{copy.marketing.primary}<ArrowRight className="flip-rtl" aria-hidden="true" /></Link>
+                <Link to={accountPath}>{user ? copy.dashboard.openWorkspace : copy.marketing.primary}<ArrowRight className="flip-rtl" aria-hidden="true" /></Link>
                 </Button>
                 <Button variant="outline" size="lg" asChild className="border-primary-foreground/30 bg-background/10 text-primary-foreground hover:bg-background/20 hover:text-primary-foreground">
-                  <Link to="/login">{copy.marketing.secondary}</Link>
+                  <Link to={loginPath}>{user ? copy.nav.dashboard : copy.marketing.secondary}</Link>
                 </Button>
               </div>
             </div>
@@ -113,7 +117,7 @@ export default function MarketingHome() {
                 <p className="mt-2 text-sm leading-7 text-muted-foreground">{copy.marketing.noteBody}</p>
               </div>
               <Button variant="outline" asChild className="shrink-0">
-                <Link to="/signup">{copy.nav.signup}<ArrowRight className="flip-rtl" aria-hidden="true" /></Link>
+                <Link to={accountPath}>{user ? copy.dashboard.openWorkspace : copy.nav.signup}<ArrowRight className="flip-rtl" aria-hidden="true" /></Link>
               </Button>
             </div>
           </div>
